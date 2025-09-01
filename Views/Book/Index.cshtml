@@ -1,0 +1,100 @@
+@model IEnumerable<Library_Management_System_Enhancement.Models.Book>
+
+@{
+    ViewData["Title"] = "Books";
+}
+
+<div class="container mt-4">
+    @Html.AntiForgeryToken()
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Library Books</h2>
+        <a asp-action="Add" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add New Book
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info text-center">
+            <h4>No books found</h4>
+            <p>Start building your library by <a asp-action="Add">adding your first book</a>!</p>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var book in Model)
+            {
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">@book.Title</h5>
+                            <p class="card-text">
+                                <strong>Author:</strong> @book.Author<br>
+                                @if (!string.IsNullOrEmpty(book.ISBN))
+                                {
+                                    <strong>ISBN:</strong> @book.ISBN<br>
+                                }
+                                @if (!string.IsNullOrEmpty(book.Genre))
+                                {
+                                    <strong>Genre:</strong> @book.Genre<br>
+                                }
+                                <strong>Copies:</strong> @book.BookCopies.Count<br>
+                                <small class="text-muted">Added: @book.DateAdded.ToString("MMM dd, yyyy")</small>
+                            </p>
+                            @if (!string.IsNullOrEmpty(book.Description))
+                            {
+                                <p class="card-text">@book.Description</p>
+                            }
+                        </div>
+                        <div class="card-footer">
+                            <div class="btn-group w-100" role="group">
+                                <a asp-action="Details" asp-route-id="@book.Id" class="btn btn-outline-primary">
+                                    <i class="fas fa-eye"></i> Details
+                                </a>
+                                <button type="button" class="btn btn-outline-danger" onclick="deleteBook(@book.Id, '@book.Title')">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function deleteBook(bookId, bookTitle) {
+            if (confirm(`Are you sure you want to delete "${bookTitle}"? This action cannot be undone.`)) {
+                fetch(`/Book/Delete/${bookId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while deleting the book.');
+                });
+            }
+        }
+    </script>
+}
